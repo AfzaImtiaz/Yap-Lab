@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { CURATED_MOTIONS } from './data/motionsAndGoldSet.ts';
-import { auth, googleProvider, testConnection } from './lib/firebase.ts';
+import { auth, firebaseProjectId, googleProvider, testConnection } from './lib/firebase.ts';
 import {
   deleteAllUserData,
   ensureUserProfile,
@@ -108,14 +108,42 @@ function YapLabWorkspace() {
     };
   }, []);
 
+  const [unauthorizedDomain, setUnauthorizedDomain] = useState<string | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
+
   async function handleSignIn() {
     setAuthError('');
+    setUnauthorizedDomain(null);
+    setCopiedDomain(false);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Sign-in was cancelled or failed.'
-      );
+      const code =
+        typeof (err as { code?: unknown })?.code === 'string'
+          ? (err as { code: string }).code
+          : '';
+      const rawMessage = err instanceof Error ? err.message : '';
+      if (
+        code === 'auth/unauthorized-domain' ||
+        rawMessage.includes('auth/unauthorized-domain')
+      ) {
+        const host =
+          typeof window !== 'undefined' && window.location.hostname
+            ? window.location.hostname
+            : 'your deployed domain';
+        setUnauthorizedDomain(host);
+        setAuthError(
+          `This deployed domain (${host}) is not yet in Firebase Authentication's Authorized Domains list.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Your browser blocked the Google sign-in popup. Please allow popups for this site and click Sign in again.'
+        );
+      } else {
+        setAuthError(
+          rawMessage || 'Sign-in was cancelled or failed.'
+        );
+      }
     }
   }
 
@@ -201,8 +229,42 @@ function YapLabWorkspace() {
           role="alert"
           className="max-w-6xl mx-auto w-full px-4 sm:px-6 pt-4"
         >
-          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-800">
-            {authError}
+          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-900 space-y-2">
+            <p className="font-medium">{authError}</p>
+            {unauthorizedDomain && (
+              <div className="text-xs text-red-800 space-y-2 pt-1 border-t border-red-200/80">
+                <p>
+                  To enable Google Sign-In on this deployed URL, open{' '}
+                  <span className="font-semibold">
+                    Firebase Console → Authentication → Settings → Authorized domains
+                  </span>{' '}
+                  and add:
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="px-2 py-1 bg-white border border-red-200 rounded font-mono text-xs text-slate-900 select-all">
+                    {unauthorizedDomain}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(unauthorizedDomain);
+                      setCopiedDomain(true);
+                    }}
+                    className="px-2.5 py-1 bg-white border border-red-300 rounded font-medium text-red-900 hover:bg-red-100 cursor-pointer"
+                  >
+                    {copiedDomain ? 'Copied' : 'Copy domain'}
+                  </button>
+                  <a
+                    href={`https://console.firebase.google.com/project/${firebaseProjectId}/authentication/settings`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 bg-red-900 text-white rounded font-medium hover:bg-red-800"
+                  >
+                    Open Firebase Authorized Domains
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
