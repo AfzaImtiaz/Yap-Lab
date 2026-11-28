@@ -1,0 +1,391 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connectivity check document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'experienceLevel', 'goal', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'experienceLevel', 'goal', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+      data.experienceLevel in ['beginner', 'intermediate', 'competitive'] &&
+      data.goal is string && data.goal.size() <= 300 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDebateSession(data, userId, sessionId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'motionId', 'motionText', 'motionSource', 'side',
+        'sessionType', 'targetSkill', 'status', 'arguments', 'challenges',
+        'strengths', 'noClearWeakness', 'overallSummary', 'promptVersion',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'motionId', 'motionText', 'motionSource', 'side',
+        'sessionType', 'targetSkill', 'status', 'arguments', 'challenges',
+        'strengths', 'noClearWeakness', 'overallSummary', 'promptVersion',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == sessionId && isValidId(data.id) &&
+      data.userId is string && data.userId == userId &&
+      data.motionId is string && data.motionId.size() >= 1 && data.motionId.size() <= 128 &&
+      data.motionText is string && data.motionText.size() >= 5 && data.motionText.size() <= 500 &&
+      data.motionSource is string && data.motionSource.size() >= 1 && data.motionSource.size() <= 500 &&
+      data.side in ['proposition', 'opposition'] &&
+      data.sessionType in ['training', 'retest'] &&
+      data.targetSkill is string && data.targetSkill.size() <= 64 &&
+      data.status in ['draft', 'challenged', 'diagnosed', 'completed'] &&
+      data.arguments is list && data.arguments.size() >= 1 && data.arguments.size() <= 3 && data.arguments[0] is map &&
+      data.challenges is list && data.challenges.size() <= 3 && (data.challenges.size() == 0 || data.challenges[0] is map) &&
+      data.strengths is list && data.strengths.size() <= 3 && (data.strengths.size() == 0 || data.strengths[0] is map) &&
+      data.noClearWeakness is bool &&
+      data.overallSummary is string && data.overallSummary.size() <= 1200 &&
+      data.promptVersion is string && data.promptVersion.size() <= 32 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAssessment(data, userId, assessmentId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'sessionId', 'motionId', 'motionText', 'skill',
+        'weaknessLabel', 'evidenceQuote', 'explanation', 'severity',
+        'confidence', 'gapType', 'recommendedExercise', 'promptVersion',
+        'model', 'isDisputed', 'disputeReason', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'sessionId', 'motionId', 'motionText', 'skill',
+        'weaknessLabel', 'evidenceQuote', 'explanation', 'severity',
+        'confidence', 'gapType', 'recommendedExercise', 'promptVersion',
+        'model', 'isDisputed', 'disputeReason', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == assessmentId && isValidId(data.id) &&
+      data.userId is string && data.userId == userId &&
+      data.sessionId is string && isValidId(data.sessionId) &&
+      data.motionId is string && data.motionId.size() >= 1 && data.motionId.size() <= 128 &&
+      data.motionText is string && data.motionText.size() >= 5 && data.motionText.size() <= 500 &&
+      data.skill in ['reasoning', 'causal_reasoning', 'evidence', 'rebuttal'] &&
+      data.weaknessLabel in ['missing_warrant', 'correlation_as_causation', 'unsupported_claim', 'rebuttal_misdirected'] &&
+      data.evidenceQuote is string && data.evidenceQuote.size() >= 3 && data.evidenceQuote.size() <= 1200 &&
+      data.explanation is string && data.explanation.size() >= 5 && data.explanation.size() <= 1000 &&
+      data.severity in ['low', 'moderate', 'high'] &&
+      data.confidence in ['low', 'medium', 'high'] &&
+      data.gapType in ['knowledge', 'reasoning', 'communication', 'strategic'] &&
+      data.recommendedExercise in ['warrant_identification', 'claim_to_impact', 'correlation_vs_causation'] &&
+      data.promptVersion is string && data.promptVersion.size() >= 1 && data.promptVersion.size() <= 32 &&
+      data.model is string && data.model.size() >= 1 && data.model.size() <= 64 &&
+      data.isDisputed is bool &&
+      data.disputeReason is string && data.disputeReason.size() <= 500 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidExerciseRecord(data, userId, exerciseId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'sessionId', 'assessmentId', 'skill', 'exerciseType',
+        'topic', 'promptText', 'sampleClaim', 'userAnswer', 'feedbackText',
+        'outcome', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'sessionId', 'assessmentId', 'skill', 'exerciseType',
+        'topic', 'promptText', 'sampleClaim', 'userAnswer', 'feedbackText',
+        'outcome', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == exerciseId && isValidId(data.id) &&
+      data.userId is string && data.userId == userId &&
+      data.sessionId is string && isValidId(data.sessionId) &&
+      data.assessmentId is string && isValidId(data.assessmentId) &&
+      data.skill in ['reasoning', 'causal_reasoning', 'evidence', 'rebuttal'] &&
+      data.exerciseType in ['warrant_identification', 'claim_to_impact', 'correlation_vs_causation'] &&
+      data.topic is string && data.topic.size() >= 3 && data.topic.size() <= 300 &&
+      data.promptText is string && data.promptText.size() >= 10 && data.promptText.size() <= 2000 &&
+      data.sampleClaim is string && data.sampleClaim.size() <= 1000 &&
+      data.userAnswer is string && data.userAnswer.size() <= 1500 &&
+      data.feedbackText is string && data.feedbackText.size() <= 1500 &&
+      data.outcome in ['pending', 'passed', 'needs_work'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSkillProfile(data, userId, skillKey) {
+      return data.keys().hasAll([
+        'id', 'userId', 'skill', 'weaknessLabel', 'status',
+        'observationCount', 'distinctMotions', 'disputedCount', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'skill', 'weaknessLabel', 'status',
+        'observationCount', 'distinctMotions', 'disputedCount', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == skillKey && isValidId(data.id) &&
+      data.userId is string && data.userId == userId &&
+      data.skill in ['reasoning', 'causal_reasoning', 'evidence', 'rebuttal'] &&
+      data.weaknessLabel in ['missing_warrant', 'correlation_as_causation', 'unsupported_claim', 'rebuttal_misdirected'] &&
+      data.status in ['not_assessed', 'suspected', 'confirmed', 'improving', 'resolved'] &&
+      data.observationCount is int && data.observationCount >= 0 && data.observationCount <= 10000 &&
+      data.distinctMotions is int && data.distinctMotions >= 0 && data.distinctMotions <= 10000 &&
+      data.disputedCount is int && data.disputedCount >= 0 && data.disputedCount <= 10000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidRoadmapItem(data, userId, itemId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'order', 'title', 'description', 'focusSkill',
+        'actionType', 'recommendedMotion', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'order', 'title', 'description', 'focusSkill',
+        'actionType', 'recommendedMotion', 'status', 'coachTip',
+        'resourceIds', 'completedResourceIds', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == itemId && isValidId(data.id) &&
+      data.userId is string && data.userId == userId &&
+      data.order is int && data.order >= 0 && data.order <= 100 &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+      data.description is string && data.description.size() >= 5 && data.description.size() <= 800 &&
+      data.focusSkill in ['reasoning', 'causal_reasoning', 'evidence', 'rebuttal'] &&
+      data.actionType in ['exercise', 'debate_drill', 'retest', 'scrape_practice'] &&
+      data.recommendedMotion is string && data.recommendedMotion.size() <= 400 &&
+      data.status in ['todo', 'in_progress', 'completed'] &&
+      (!('coachTip' in data) || (data.coachTip is string && data.coachTip.size() <= 300)) &&
+      (!('resourceIds' in data) || (data.resourceIds is list && data.resourceIds.size() <= 12 && (data.resourceIds.size() == 0 || data.resourceIds[0] is string))) &&
+      (!('completedResourceIds' in data) || (data.completedResourceIds is list && data.completedResourceIds.size() <= 20 && (data.completedResourceIds.size() == 0 || data.completedResourceIds[0] is string))) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMotionSource(data, userId, sourceId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'url', 'siteTitle', 'motions', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'url', 'siteTitle', 'motions', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == sourceId && isValidId(data.id) &&
+      data.userId is string && data.userId == userId &&
+      data.url is string && data.url.size() >= 8 && data.url.size() <= 500 &&
+      data.siteTitle is string && data.siteTitle.size() >= 1 && data.siteTitle.size() <= 200 &&
+      data.motions is list && data.motions.size() >= 1 && data.motions.size() <= 25 && data.motions[0] is string &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'experienceLevel', 'goal', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId) &&
+          isVerifiedOwner(userId) &&
+          isValidDebateSession(incoming(), userId, sessionId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(sessionId) &&
+          isVerifiedOwner(userId) &&
+          isValidDebateSession(incoming(), userId, sessionId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              existing().status == 'draft' &&
+              incoming().status == 'challenged' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['challenges', 'status', 'updatedAt'])
+            ) ||
+            (
+              existing().status == 'challenged' &&
+              incoming().status == 'diagnosed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['challenges', 'strengths', 'noClearWeakness', 'overallSummary', 'promptVersion', 'status', 'updatedAt'])
+            ) ||
+            (
+              existing().status == 'diagnosed' &&
+              incoming().status == 'completed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isVerifiedOwner(userId);
+      }
+
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(userId) && isValidId(assessmentId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(assessmentId) &&
+          isVerifiedOwner(userId) &&
+          isValidAssessment(incoming(), userId, assessmentId) &&
+          incoming().isDisputed == false &&
+          incoming().disputeReason == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)/sessions/$(incoming().sessionId));
+        allow update: if isValidId(userId) && isValidId(assessmentId) &&
+          isVerifiedOwner(userId) &&
+          isValidAssessment(incoming(), userId, assessmentId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().isDisputed == false &&
+          incoming().isDisputed == true &&
+          incoming().disputeReason.size() >= 3 &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isDisputed', 'disputeReason', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(assessmentId) && isVerifiedOwner(userId);
+      }
+
+      match /exercises/{exerciseId} {
+        allow get: if isValidId(userId) && isValidId(exerciseId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(exerciseId) &&
+          isVerifiedOwner(userId) &&
+          isValidExerciseRecord(incoming(), userId, exerciseId) &&
+          incoming().outcome == 'pending' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)/assessments/$(incoming().assessmentId));
+        allow update: if isValidId(userId) && isValidId(exerciseId) &&
+          isVerifiedOwner(userId) &&
+          isValidExerciseRecord(incoming(), userId, exerciseId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().assessmentId == existing().assessmentId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().outcome == 'pending' &&
+          incoming().outcome in ['passed', 'needs_work'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userAnswer', 'feedbackText', 'outcome', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(exerciseId) && isVerifiedOwner(userId);
+      }
+
+      match /skillProfiles/{skillKey} {
+        allow get: if isValidId(userId) && isValidId(skillKey) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(skillKey) &&
+          isVerifiedOwner(userId) &&
+          isValidSkillProfile(incoming(), userId, skillKey) &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(skillKey) &&
+          isVerifiedOwner(userId) &&
+          isValidSkillProfile(incoming(), userId, skillKey) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().skill == existing().skill &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'weaknessLabel', 'status', 'observationCount', 'distinctMotions', 'disputedCount', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(skillKey) && isVerifiedOwner(userId);
+      }
+
+      match /roadmapItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId) &&
+          isVerifiedOwner(userId) &&
+          isValidRoadmapItem(incoming(), userId, itemId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(itemId) &&
+          isVerifiedOwner(userId) &&
+          isValidRoadmapItem(incoming(), userId, itemId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'order', 'title', 'description', 'recommendedMotion',
+            'coachTip', 'resourceIds', 'completedResourceIds', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isVerifiedOwner(userId);
+      }
+
+      match /motionSources/{sourceId} {
+        allow get: if isValidId(userId) && isValidId(sourceId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sourceId) &&
+          isVerifiedOwner(userId) &&
+          isValidMotionSource(incoming(), userId, sourceId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(sourceId) &&
+          isVerifiedOwner(userId) &&
+          isValidMotionSource(incoming(), userId, sourceId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['siteTitle', 'motions', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(sourceId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "YapLab",
+  "description": "YapLab coaches university debaters across sessions: answer AI challenges, see strengths and verbatim-quoted weaknesses, follow a personalized roadmap, scrape live motions from DebateData, and retest skill transfer.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

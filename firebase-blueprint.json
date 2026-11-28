@@ -1,0 +1,552 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Debater account profile and coaching preferences isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "competitive"]
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "experienceLevel", "goal", "createdAt", "updatedAt"]
+    },
+    "DebateSession": {
+      "title": "DebateSession",
+      "description": "A single debate session with motion, side, submitted arguments, probing challenges, and strengths summary.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "motionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "motionText": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "motionSource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "side": {
+          "type": "string",
+          "enum": ["proposition", "opposition"]
+        },
+        "sessionType": {
+          "type": "string",
+          "enum": ["training", "retest"]
+        },
+        "targetSkill": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "challenged", "diagnosed", "completed"]
+        },
+        "arguments": {
+          "type": "array"
+        },
+        "challenges": {
+          "type": "array"
+        },
+        "strengths": {
+          "type": "array"
+        },
+        "noClearWeakness": {
+          "type": "boolean"
+        },
+        "overallSummary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "promptVersion": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "motionId",
+        "motionText",
+        "motionSource",
+        "side",
+        "sessionType",
+        "status",
+        "arguments",
+        "challenges",
+        "strengths",
+        "noClearWeakness",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "Append-only reasoning diagnosis finding anchored with verbatim student quote; supports contest flagging.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "motionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "motionText": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "skill": {
+          "type": "string",
+          "enum": ["reasoning", "causal_reasoning", "evidence", "rebuttal"]
+        },
+        "weaknessLabel": {
+          "type": "string",
+          "enum": [
+            "missing_warrant",
+            "correlation_as_causation",
+            "unsupported_claim",
+            "rebuttal_misdirected"
+          ]
+        },
+        "evidenceQuote": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1200
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "moderate", "high"]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "gapType": {
+          "type": "string",
+          "enum": ["knowledge", "reasoning", "communication", "strategic"]
+        },
+        "recommendedExercise": {
+          "type": "string",
+          "enum": ["warrant_identification", "claim_to_impact", "correlation_vs_causation"]
+        },
+        "promptVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "isDisputed": {
+          "type": "boolean"
+        },
+        "disputeReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "sessionId",
+        "motionId",
+        "motionText",
+        "skill",
+        "weaknessLabel",
+        "evidenceQuote",
+        "explanation",
+        "severity",
+        "confidence",
+        "gapType",
+        "recommendedExercise",
+        "promptVersion",
+        "model",
+        "isDisputed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExerciseRecord": {
+      "title": "ExerciseRecord",
+      "description": "Targeted drill assigned from a diagnosed weakness on an unseen topic.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assessmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "skill": {
+          "type": "string",
+          "enum": ["reasoning", "causal_reasoning", "evidence", "rebuttal"]
+        },
+        "exerciseType": {
+          "type": "string",
+          "enum": ["warrant_identification", "claim_to_impact", "correlation_vs_causation"]
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "promptText": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "sampleClaim": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "userAnswer": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "feedbackText": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["pending", "passed", "needs_work"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "sessionId",
+        "assessmentId",
+        "skill",
+        "exerciseType",
+        "topic",
+        "promptText",
+        "outcome",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkillProfile": {
+      "title": "SkillProfile",
+      "description": "Deterministic derived status for each reasoning skill computed from stored assessments.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "skill": {
+          "type": "string",
+          "enum": ["reasoning", "causal_reasoning", "evidence", "rebuttal"]
+        },
+        "weaknessLabel": {
+          "type": "string",
+          "enum": [
+            "missing_warrant",
+            "correlation_as_causation",
+            "unsupported_claim",
+            "rebuttal_misdirected"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["not_assessed", "suspected", "confirmed", "improving", "resolved"]
+        },
+        "observationCount": {
+          "type": "integer"
+        },
+        "distinctMotions": {
+          "type": "integer"
+        },
+        "disputedCount": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "skill",
+        "weaknessLabel",
+        "status",
+        "observationCount",
+        "distinctMotions",
+        "disputedCount",
+        "updatedAt"
+      ]
+    },
+    "RoadmapItem": {
+      "title": "RoadmapItem",
+      "description": "Personalized debate training roadmap milestone tied to user profile and diagnosis history.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 800
+        },
+        "focusSkill": {
+          "type": "string",
+          "enum": ["reasoning", "causal_reasoning", "evidence", "rebuttal"]
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["exercise", "debate_drill", "retest", "scrape_practice"]
+        },
+        "recommendedMotion": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["todo", "in_progress", "completed"]
+        },
+        "coachTip": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "resourceIds": {
+          "type": "array"
+        },
+        "completedResourceIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "order",
+        "title",
+        "description",
+        "focusSkill",
+        "actionType",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MotionSource": {
+      "title": "MotionSource",
+      "description": "Linked external website source and scraped debate motions for randomized practice.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "siteTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "motions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "url", "siteTitle", "motions", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and debater configuration."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/DebateSession" },
+      "description": "User debate sessions with submitted arguments, AI challenges, and strengths."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/Assessment" },
+      "description": "Append-only reasoning weakness findings with verbatim student quotes and contest support."
+    },
+    "/users/{userId}/exercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/ExerciseRecord" },
+      "description": "Targeted practice exercises generated from diagnosed weaknesses."
+    },
+    "/users/{userId}/skillProfiles/{skillKey}": {
+      "schema": { "$ref": "#/entities/SkillProfile" },
+      "description": "Deterministic per-skill mastery status derived from stored assessments."
+    },
+    "/users/{userId}/roadmapItems/{itemId}": {
+      "schema": { "$ref": "#/entities/RoadmapItem" },
+      "description": "Personalized debate training roadmap milestones synced with user profile."
+    },
+    "/users/{userId}/motionSources/{sourceId}": {
+      "schema": { "$ref": "#/entities/MotionSource" },
+      "description": "Linked websites and extracted practice motions for randomized drills."
+    }
+  }
+}
